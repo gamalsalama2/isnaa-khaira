@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f766e" />
+  <meta name="description" content="تسجيل التبرعات والمصروفات — اصنع خيراً" />
+  <title>اصنع خيراً — تسجيل التبرعات والمصروفات</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="view-entry">
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor">
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>اصنع خيراً</h1>
+          <p>تسجيل التبرعات والمصروفات</p>
+        </div>
+      </div>
+      <div id="connBadge" class="conn-badge loading" title="حالة الاتصال بالشيت">
+        <span class="dot"></span>
+        <span class="txt">جاري الفحص…</span>
+      </div>
+    </header>
+
+    <div id="setupBanner" class="banner hidden" role="alert"></div>
+
+    <main>
+      <!-- ================= تسجيل ================= -->
+      <section id="view-entry" class="view">
+        <div class="date-card">
+          <div class="date-main">
+            <span class="date-label">تاريخ التسجيل</span>
+            <span class="date-weekday" id="dateWeekday"></span>
+          </div>
+          <div class="date-controls">
+            <input type="date" id="entryDate" aria-label="تاريخ التسجيل" />
+            <button type="button" class="chip-btn" id="btnToday">اليوم</button>
+            <button type="button" class="chip-btn" id="btnYesterday">أمس</button>
+          </div>
+        </div>
+
+        <div class="session-bar" id="sessionBar">
+          <div class="session-stats">
+            <span class="stat-pill"><b id="statCount">0</b> بند</span>
+            <span class="stat-pill accent">الإجمالي <b id="statTotal">0</b> ج.م</span>
+          </div>
+          <button type="button" class="link-btn hidden" id="btnClearAll">تفريغ الكل</button>
+        </div>
+
+        <div class="entry-tools" id="entryTools">
+          <div class="entry-tools-row">
+            <div class="search-box">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
+              <input type="search" id="itemSearch" placeholder="ابحث عن بند… (مثال: إطعام)" autocomplete="off" aria-label="ابحث عن بند" />
+              <button type="button" id="itemSearchClear" class="search-clear hidden" aria-label="مسح البحث">✕</button>
+            </div>
+            <button type="button" class="manage-btn" id="btnManageItems" aria-haspopup="dialog" aria-label="إدارة البنود (إخفاء وإظهار)">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="9" cy="6" r="2" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="2" fill="currentColor" stroke="none"/><circle cx="8" cy="18" r="2" fill="currentColor" stroke="none"/></svg>
+              <span>إدارة البنود</span>
+              <b id="hiddenCountBadge" class="manage-count hidden">0</b>
+            </button>
+          </div>
+        </div>
+
+        <div class="filter-bar" id="filterBar" role="tablist" aria-label="تصنيف البنود"></div>
+
+        <div id="cardsList" class="cards-list"></div>
+        <div id="cardsEmpty" class="cards-empty hidden">
+          <div class="cards-empty-ico" aria-hidden="true">🔎</div>
+          <p id="cardsEmptyText"></p>
+          <button type="button" class="btn small ghost" id="btnResetFilters">عرض كل البنود</button>
+        </div>
+        <div class="bottom-spacer" aria-hidden="true"></div>
+      </section>
+
+      <!-- ================= الملخص ================= -->
+      <section id="view-summary" class="view hidden">
+        <div class="view-head">
+          <div>
+            <h2 class="view-title">ملخص الحسابات</h2>
+            <p class="view-sub" id="summaryMeta">جاري التحميل…</p>
+          </div>
+          <button type="button" class="btn small ghost" id="btnSummaryRefresh">تحديث</button>
+        </div>
+
+        <div class="summary-toolbar">
+          <button type="button" class="btn small primary" id="btnSummaryShare">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+            إرسال واتساب
+          </button>
+          <button type="button" class="btn small ghost" id="btnSummaryImage">حفظ كصورة</button>
+          <button type="button" class="btn small ghost" id="btnSummaryPrint">طباعة / PDF</button>
+        </div>
+
+        <div id="summaryState" class="state-box"></div>
+
+        <div id="summaryCapture" class="report-card hidden">
+          <div id="repHeader" class="report-banner"></div>
+          <div class="report-subbar">
+            <span id="repSubTitle"></span>
+            <span id="repStamp" class="stamp"></span>
+          </div>
+          <div class="report-cols">
+            <table class="sheet-table" id="balancesTable">
+              <tbody></tbody>
+            </table>
+            <div>
+              <h3 id="repExpTitle" class="exp-heading"></h3>
+              <table class="sheet-table" id="expensesTable">
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= التقرير السنوي ================= -->
+      <section id="view-yearly" class="view hidden">
+        <div class="view-head">
+          <div>
+            <h2 class="view-title">التقرير السنوي — حصاد الخير</h2>
+            <p class="view-sub" id="yearlyMeta">جاري التحميل…</p>
+          </div>
+          <button type="button" class="btn small ghost" id="btnYearlyRefresh">تحديث</button>
+        </div>
+
+        <div class="summary-toolbar">
+          <button type="button" class="btn small primary" id="btnYearlyPrint">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg>
+            طباعة / PDF
+          </button>
+        </div>
+
+        <div id="yearlyState" class="state-box"></div>
+        <div id="yearlyContent" class="yearly-content hidden"></div>
+      </section>
+
+      <!-- ================= القرض الحسن ================= -->
+      <section id="view-loans" class="view hidden">
+        <div class="view-head">
+          <div>
+            <h2 class="view-title">القرض الحسن</h2>
+            <p class="view-sub" id="loansMeta">جاري التحميل…</p>
+          </div>
+          <button type="button" class="btn small ghost" id="btnLoansRefresh">تحديث</button>
+        </div>
+
+        <div class="summary-toolbar">
+          <button type="button" class="btn small primary" id="btnLoanEntry">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            تسجيل حركة
+          </button>
+          <button type="button" class="btn small primary" id="btnLoansWhatsapp">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+            إرسال واتساب
+          </button>
+          <button type="button" class="btn small ghost" id="btnLoansPrint">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg>
+            طباعة / PDF
+          </button>
+        </div>
+
+        <div id="loansState" class="state-box"></div>
+        <div id="loansContent" class="loans-content hidden"></div>
+      </section>
+
+      <!-- ================= التقسيمة ================= -->
+      <section id="view-config" class="view hidden">
+        <div class="view-head">
+          <div>
+            <h2 class="view-title">إعدادات التقسيمة</h2>
+            <p class="view-sub">بتتحفظ في شيت SplitConfig — لازم مجموع النسب يساوي 100%.</p>
+          </div>
+        </div>
+
+        <div class="config-card">
+          <div id="configRows" class="config-rows"></div>
+          <div class="config-foot">
+            <button type="button" class="btn small ghost" id="btnAddRule">+ إضافة بند</button>
+            <span id="configTotal" class="config-total"></span>
+          </div>
+          <button type="button" class="btn primary block" id="btnSaveConfig">حفظ التقسيمة</button>
+        </div>
+
+        <div class="hint-card">
+          <h3>إزاي التقسيمة بتشتغل؟</h3>
+          <p>أي مبلغ تكتبه في كارت «مبلغ التقسيمة» بيتوزّع أوتوماتيك على البنود دي حسب النسب، وبيتسجل في صف مستقل في شيت Main.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- زرار المراجعة الثابت -->
+  <div id="submitBar" class="submit-bar">
+    <button type="button" id="btnReview" class="review-btn" disabled>
+      <span class="review-btn-main">مراجعة التسجيل</span>
+      <span class="review-btn-meta" id="reviewBtnMeta">أضف أول مبلغ</span>
+    </button>
+  </div>
+
+  <!-- شريط التنقل السفلي -->
+  <nav class="bottom-nav" aria-label="التنقل الرئيسي">
+    <div class="bottom-nav-inner">
+      <button type="button" class="nav-btn active" data-view="entry">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        <span>تسجيل</span>
+      </button>
+      <button type="button" class="nav-btn" data-view="summary">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M8 17v-5"/><path d="M13 17V8"/><path d="M18 17v-8"/></svg>
+        <span>الملخص</span>
+      </button>
+      <button type="button" class="nav-btn" data-view="yearly" aria-label="التقرير السنوي">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M8 15h3"/><path d="M8 18h6"/></svg>
+        <span>سنوي</span>
+      </button>
+      <button type="button" class="nav-btn" data-view="loans" aria-label="القرض الحسن">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-4.35-7-10a4 4 0 0 1 7-2.65A4 4 0 0 1 19 11c0 5.65-7 10-7 10z"/><path d="M8.5 12h2l1-2 1 4 1-2h2"/></svg>
+        <span>القرض</span>
+      </button>
+      <button type="button" class="nav-btn" data-view="config">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="2" y1="14" x2="6" y2="14"/><line x1="10" y1="8" x2="14" y2="8"/><line x1="18" y1="16" x2="22" y2="16"/></svg>
+        <span>التقسيمة</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- إدارة البنود (إخفاء/إظهار) -->
+  <div id="manageOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="manageTitle">
+    <div class="sheet" id="manageSheet" tabindex="-1">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-head">
+        <div>
+          <h2 id="manageTitle">إدارة البنود</h2>
+          <p class="sheet-sub">اقفل أي بند موسمي وهو يختفي من شاشة التسجيل، وارجع فعّله وقت الحاجة.</p>
+        </div>
+        <button type="button" class="icon-btn" id="manageClose" aria-label="إغلاق">✕</button>
+      </div>
+      <div class="sheet-body">
+        <div class="manage-note">الإخفاء بيتحفظ على الجهاز ده. أي بند ليه مبالغ في المسودة الحالية هيفضل ظاهر في شاشة المراجعة.</div>
+        <div id="manageList" class="manage-list"></div>
+      </div>
+      <div class="sheet-foot">
+        <div class="manage-foot-row">
+          <span id="manageHiddenSummary" class="manage-summary"></span>
+          <button type="button" class="btn small ghost" id="btnShowAllItems">إظهار كل البنود</button>
+        </div>
+        <button type="button" class="btn primary block" id="btnManageDone">تم</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- شاشة المراجعة -->
+  <div id="reviewOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="reviewTitle">
+    <div class="sheet" id="reviewSheet" tabindex="-1">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-head">
+        <div>
+          <h2 id="reviewTitle">مراجعة قبل التسجيل</h2>
+          <p id="reviewDate" class="sheet-sub"></p>
+        </div>
+        <button type="button" class="icon-btn" id="reviewClose" aria-label="إغلاق">✕</button>
+      </div>
+      <div class="sheet-body">
+        <ol id="reviewList" class="review-list"></ol>
+        <div id="reviewError" class="inline-error hidden" role="alert"></div>
+      </div>
+      <div class="sheet-foot">
+        <div class="review-totals">
+          <div>
+            <span>عدد البنود</span>
+            <b id="reviewCount">0</b>
+          </div>
+          <div class="grand">
+            <span id="reviewTotalLabel">الإجمالي</span>
+            <b id="reviewTotal">0</b>
+          </div>
+        </div>
+        <div class="sheet-actions">
+          <button type="button" class="btn primary" id="reviewConfirm">تأكيد التسجيل</button>
+          <button type="button" class="btn ghost" id="reviewBack">رجوع للتعديل</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- شاشة النجاح -->
+  <div id="successOverlay" class="overlay overlay-center hidden" role="dialog" aria-modal="true" aria-labelledby="successTitle">
+    <div class="success-card">
+      <div class="success-check" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+      </div>
+      <h2 id="successTitle">تم التسجيل بنجاح</h2>
+      <p id="successText"></p>
+      <p id="successSub" class="success-sub"></p>
+      <div class="success-actions">
+        <button type="button" class="btn primary" id="successNew">تسجيل جديد</button>
+        <button type="button" class="btn ghost" id="successSummary">عرض الملخص</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- معاينة صورة الملخص -->
+  <div id="shareOverlay" class="overlay overlay-center hidden" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
+    <div class="share-card">
+      <h2 id="shareTitle">صورة الملخص جاهزة</h2>
+      <p class="share-note" id="shareNote">اضغط مطوّلاً على الصورة عشان تنسخها أو تشاركها على واتساب.</p>
+      <div class="share-img-wrap"><img id="shareImg" alt="صورة ملخص الحسابات" /></div>
+      <div class="success-actions">
+        <button type="button" class="btn primary" id="shareDownload">تنزيل الصورة</button>
+        <button type="button" class="btn ghost" id="shareClose">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- تسجيل حركة القرض الحسن -->
+  <div id="loanEntryOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="loanEntryTitle">
+    <div class="sheet" id="loanEntrySheet" tabindex="-1">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-head">
+        <div>
+          <h2 id="loanEntryTitle">تسجيل حركة قرض حسن</h2>
+          <p class="sheet-sub">الحركة بتتسجل مباشرة في شيت loan</p>
+        </div>
+        <button type="button" class="icon-btn" id="loanEntryClose" aria-label="إغلاق">✕</button>
+      </div>
+      <div class="sheet-body">
+        <div class="loan-form">
+          <label class="loan-field">
+            <span>نوع الحركة</span>
+            <select id="loanType" class="rule-select">
+              <option value="installment">تحصيل قسط</option>
+              <option value="loan">صرف قرض</option>
+              <option value="donation">تبرع للصندوق</option>
+              <option value="borrower">إضافة مقترض جديد</option>
+            </select>
+          </label>
+          <p id="loanTypeHint" class="loan-field-hint"></p>
+
+          <label class="loan-field">
+            <span>التاريخ</span>
+            <input type="date" id="loanDate" class="rule-select" aria-label="تاريخ الحركة" />
+          </label>
+
+          <label class="loan-field" id="loanBorrowerSelectWrap">
+            <span>المقترض</span>
+            <select id="loanBorrower" class="rule-select"></select>
+          </label>
+
+          <div id="loanNewBorrowerWrap" class="loan-new-borrower hidden">
+            <label class="loan-field">
+              <span>اسم المقترض</span>
+              <input type="text" id="loanNewName" class="note-input" maxlength="60" autocomplete="off" placeholder="الاسم بالكامل" />
+            </label>
+            <label class="loan-field">
+              <span>التليفون (اختياري)</span>
+              <input type="tel" id="loanNewPhone" class="note-input" maxlength="30" inputmode="tel" autocomplete="off" placeholder="01xxxxxxxxx" />
+            </label>
+          </div>
+
+          <label class="loan-field" id="loanAmountWrap">
+            <span>المبلغ (ج.م)</span>
+            <input type="text" id="loanAmount" class="amount-input" inputmode="decimal" autocomplete="off" placeholder="0" />
+          </label>
+
+          <label class="loan-field" id="loanNoteWrap">
+            <span>ملاحظة (اختياري)</span>
+            <input type="text" id="loanNote" class="note-input" maxlength="200" autocomplete="off" placeholder="مثال: قسط شهر… / تبرع من…" />
+          </label>
+        </div>
+        <div id="loanFormError" class="inline-error hidden" role="alert"></div>
+      </div>
+      <div class="sheet-foot">
+        <div class="sheet-actions">
+          <button type="button" class="btn primary" id="loanSubmit">تسجيل الحركة</button>
+          <button type="button" class="btn ghost" id="loanCancel">إلغاء</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <noscript>
+    <div class="noscript">لازم تفعّل JavaScript في المتصفح عشان التطبيق يشتغل.</div>
+  </noscript>
+
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" defer></script>
+  <script src="app.js" defer></script>
+</body>
+</html>
