@@ -1851,22 +1851,27 @@
         if (!cap) return;
         cap.classList.remove('hidden');
         cap.style.display = 'block';
-        cap.style.width = '760px';
-        cap.style.maxWidth = '760px';
+        cap.style.width = '720px';
+        cap.style.maxWidth = '720px';
+        cap.style.boxSizing = 'border-box';
         const cols = cap.querySelector('.report-cols');
-        if (cols) cols.style.gridTemplateColumns = '1fr 1fr';
-        // تكبير الخط وتقليل العرض عشان الصورة تبقى أوضح، وعمود الأرقام ياخد قد ما يحتاج بس
+        if (cols) {
+          cols.style.gridTemplateColumns = 'minmax(0, 1fr) minmax(0, 1fr)';
+          cols.style.gap = '14px';
+        }
+        // صورة أوضح: عرض أضيق وخط أكبر، مع السماح لأسماء البنود بالالتفاف
+        // وإبقاء عمود الأرقام بالعرض الذي يحتاجه فقط.
         const style = doc.createElement('style');
         style.textContent = [
-          '#summaryCapture { padding: 20px; }',
-          '#summaryCapture .report-banner { font-size: 1.55rem; padding: 16px 14px; border-radius: 16px; }',
-          '#summaryCapture .report-subbar { font-size: 1.12rem; padding: 6px 4px 12px; margin-bottom: 16px; }',
-          '#summaryCapture .report-subbar .stamp { font-size: 0.9rem; }',
-          '#summaryCapture .exp-heading { font-size: 1.18rem; margin-bottom: 10px; }',
-          '#summaryCapture .sheet-table { font-size: 1.2rem; }',
-          '#summaryCapture .sheet-table td { padding: 11px 12px; }',
-          '#summaryCapture .sheet-table td:first-child { line-height: 1.35; }',
-          '#summaryCapture .sheet-table td.num { width: 1%; white-space: nowrap; }',
+          '#summaryCapture { padding: 22px; }',
+          '#summaryCapture .report-banner { font-size: 1.65rem; padding: 16px 14px; border-radius: 16px; }',
+          '#summaryCapture .report-subbar { font-size: 1.18rem; padding: 6px 4px 12px; margin-bottom: 16px; }',
+          '#summaryCapture .report-subbar .stamp { font-size: 0.98rem; }',
+          '#summaryCapture .exp-heading { font-size: 1.28rem; margin-bottom: 10px; }',
+          '#summaryCapture .sheet-table { font-size: 1.3rem; table-layout: auto; }',
+          '#summaryCapture .sheet-table td { padding: 12px 10px; overflow-wrap: anywhere; }',
+          '#summaryCapture .sheet-table td:first-child { width: auto; line-height: 1.4; }',
+          '#summaryCapture .sheet-table td.num { width: 1%; white-space: nowrap; overflow-wrap: normal; }',
         ].join('\n');
         doc.head.appendChild(style);
       },
@@ -2705,6 +2710,19 @@
     ctx.closePath();
   }
 
+  // بيانات صورة واتساب: نفس الإجمالي الظاهر في الصورة والرسالة المشتركة.
+  function getLoansDueImageData(report) {
+    const all = Array.isArray(report && report.borrowers) ? report.borrowers : [];
+    const due = all
+      .filter((b) => Number(b && b.remaining) > 0.005)
+      .sort((a, b) => Number(b.remaining) - Number(a.remaining));
+    return {
+      due,
+      totalDue: round2(due.reduce((sum, b) => sum + Number(b.remaining || 0), 0)),
+      fundBalance: round2(Number(report && report.totals && report.totals.fundBalance) || 0),
+    };
+  }
+
   // صورة واتساب: أسماء المقترضين والمبالغ المستحقة عليهم
   function buildLoansDueCanvas(report) {
     const W = 1080;
@@ -2712,13 +2730,7 @@
     const fontFamily = "Cairo, 'Segoe UI', Tahoma, Arial, sans-serif";
     const font = (weight, size) => `${weight} ${size}px ${fontFamily}`;
     const t = report.totals || {};
-    const all = Array.isArray(report.borrowers) ? report.borrowers : [];
-    const due = all
-      .filter((b) => Number(b.remaining) > 0.005)
-      .sort((a, b) => Number(b.remaining) - Number(a.remaining));
-    const totalDue = due.reduce((s, b) => s + Number(b.remaining || 0), 0);
-
-    const fundBalance = Number(t.fundBalance || 0);
+    const { due, totalDue, fundBalance } = getLoansDueImageData(report);
 
     const headerH = 282;
     const cardTop = headerH - 42;
@@ -2793,7 +2805,7 @@
 
     rtl('اصنع خيراً', W - M, 72, { font: font(700, 30), color: 'rgba(255,255,255,0.9)' });
     rtl('المبالغ المستحقة', W - M, 148, { font: font(900, 68) });
-    rtl('مشروع القرض الحسن — المقترضون والمتبقي عليهم مع رصيد الصندوق', W - M, 202, {
+    rtl('مشروع القرض الحسن — رصيد الصندوق والمستحق على المقترضين', W - M, 202, {
       font: font(600, 26),
       color: 'rgba(255,255,255,0.88)',
     });
@@ -2843,7 +2855,7 @@
     });
 
     const fundColor = fundBalance < -0.005 ? '#b91c1c' : '#15803d';
-    rtl('رصيد الصندوق', W / 2 - 34, cardTop + 48, {
+    rtl('رصيد الصندوق المتاح', W / 2 - 34, cardTop + 48, {
       font: font(700, 28),
       color: '#5b6a64',
     });
@@ -2992,6 +3004,12 @@
         }
       }
       const canvas = buildLoansDueCanvas(state.loans);
+      const { totalDue, fundBalance } = getLoansDueImageData(state.loans);
+      const shareText = [
+        'مشروع القرض الحسن',
+        `رصيد الصندوق: ${loanMoney(fundBalance)}`,
+        `إجمالي المستحق على المقترضين: ${loanMoney(totalDue)}`,
+      ].join('\n');
       const blob = await canvasToBlob(canvas);
       const filename = `مستحق-القرض-الحسن-${todayISO()}.png`;
       const file = new File([blob], filename, { type: 'image/png' });
@@ -3001,7 +3019,7 @@
           await navigator.share({
             files: [file],
             title: 'المبالغ المستحقة — القرض الحسن',
-            text: 'المبالغ المستحقة على المقترضين — مشروع القرض الحسن',
+            text: shareText,
           });
           return;
         } catch (err) {
